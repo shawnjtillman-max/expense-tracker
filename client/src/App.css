@@ -1,0 +1,172 @@
+@import url("https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Rajdhani:wght@500;600;700&display=swap");
+
+body:has(.expense-tracker) {
+  display: block;
+  min-height: 100vh;
+  margin: 0;
+  background: #0c0912;
+}
+
+#root:has(.expense-tracker) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  padding: clamp(0.75rem, 3vw, 2rem);
+}
+
+.expense-tracker {
+  --sceptile-green: #a3f65c;
+  --gengar-purple: #c298ff;
+  --panel: #181324;
+  --input-bg: #100e18;
+  --border: #514164;
+  --text: #f5f0ff;
+  --heading-font: "Orbitron", system-ui, sans-serif;
+
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: clamp(0.75rem, 3vw, 1.5rem);
+  color-scheme: dark;
+  color: var(--text);
+  background: radial-gradient(ellipse at top right, #2c1642, #13101d 65%);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  font-family: "Rajdhani", system-ui, sans-serif;
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.expense-tracker :is(h1, h2, legend, button) {
+  font-family: var(--heading-font);
+}
+
+.expense-tracker h1 {
+  margin: 0 0 1.25rem;
+  color: var(--sceptile-green);
+  font-size: clamp(1.5rem, 5vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.15;
+  text-shadow: 0 0 18px rgb(163 246 92 / 28%);
+}
+
+.expense-tracker h2 {
+  color: var(--gengar-purple);
+  font-size: clamp(1.125rem, 3.5vw, 1.5rem);
+}
+
+.expense-tracker fieldset {
+  min-inline-size: 0;
+  margin-inline: 0;
+  padding: 1rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+}
+
+.expense-tracker legend {
+  padding-inline: 0.5rem;
+  color: var(--sceptile-green);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.expense-tracker form label {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.expense-tracker :is(input, select, button) {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+}
+
+.expense-tracker :is(input, select) {
+  min-width: 0;
+  color: var(--text);
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  font: inherit;
+}
+
+.expense-tracker input {
+  width: 100%;
+}
+
+.expense-tracker select {
+  border-color: var(--gengar-purple);
+}
+
+.expense-tracker button {
+  color: var(--gengar-purple);
+  background: var(--panel);
+  border: 1px solid var(--gengar-purple);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.expense-tracker button[type="submit"] {
+  color: #142008;
+  background: var(--sceptile-green);
+  border-color: var(--sceptile-green);
+}
+
+.expense-tracker button:hover:not(:disabled) {
+  box-shadow: 0 0 12px rgb(194 152 255 / 35%);
+}
+
+.expense-tracker button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.expense-tracker :is(input, select, button):focus-visible {
+  outline: 2px solid var(--sceptile-green);
+  outline-offset: 3px;
+}
+
+.expense-tracker ul {
+  padding: 0;
+  list-style: none;
+}
+
+.expense-tracker li {
+  margin-bottom: 0.5rem;
+  padding: 0.75rem;
+  overflow-wrap: anywhere;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--gengar-purple);
+  border-radius: 0.5rem;
+}
+
+.expense-tracker li button {
+  margin-top: 0.5rem;
+}
+
+.expense-tracker [role="alert"] {
+  color: #ff9db8;
+}
+
+@media (max-width: 600px) {
+  .expense-tracker form label {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .expense-tracker form button,
+  .expense-tracker select {
+    width: 100%;
+  }
+
+  .expense-tracker form button + button {
+    margin-top: 0.5rem;
+  }
+}
