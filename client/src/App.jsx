@@ -202,7 +202,7 @@ function handleBudgetSubmit(event) {
 
   return (
     <main className="expense-tracker">
-      <h1>Expense Tracker</h1>
+      <h1>ItShawniiboyy's Expense Tracker</h1>
 
       <form key={editingExpense?.id ?? "new"} onSubmit={handleSubmit}>
         <fieldset disabled={saving}>
