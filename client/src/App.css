@@ -169,4 +169,29 @@ body:has(.expense-tracker) {
   .expense-tracker form button + button {
     margin-top: 0.5rem;
   }
+
+  .expense-tracker .monthly-budget {
+  margin-block: 1rem;
+  padding: 1rem;
+  background: var(--panel);
+  border: 1px solid var(--gengar-purple);
+  border-radius: 0.75rem;
+}
+
+.expense-tracker .monthly-budget h3 {
+  margin-top: 0;
+  color: var(--gengar-purple);
+  font-family: var(--heading-font);
+}
+
+.expense-tracker .monthly-budget progress {
+  display: block;
+  width: 100%;
+  height: 1rem;
+  accent-color: var(--sceptile-green);
+}
+
+.expense-tracker .monthly-budget .over-budget {
+  color: #ff9db8;
+ }
 }

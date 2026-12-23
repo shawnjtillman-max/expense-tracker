@@ -26,6 +26,14 @@ export default function App() {
   const [editingExpense, setEditingExpense] = useState(null);
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedMonth, setSelectedMonth] = useState("");
+const [monthlyBudgets, setMonthlyBudgets] = useState(() => {
+  try {
+    return JSON.parse(localStorage.getItem("expense-tracker-budgets") ?? "{}") ?? {};
+  } catch {
+    return {};
+  }
+});
+const [budgetError, setBudgetError] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -114,9 +122,14 @@ export default function App() {
   }
 
   const savedExpenses = expenses ?? [];
-  const months = [
-    ...new Set(savedExpenses.map((expense) => expense.expense_date.slice(0, 7))),
-  ].sort().reverse();
+  const today = new Date();
+  const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+
+  const months = [...new Set([
+  currentMonth,
+  ...Object.keys(monthlyBudgets),
+  ...savedExpenses.map((expense) => expense.expense_date.slice(0, 7)),
+])].sort().reverse();
 
   const activeMonth = months.includes(selectedMonth) ? selectedMonth : "";
 
@@ -158,6 +171,34 @@ export default function App() {
   const filteredTotalCents = activeCategory
     ? categoryTotals.get(activeCategory)
     : monthTotalCents;
+
+    const budgetCents = monthlyBudgets[activeMonth] ?? 0;
+const remainingCents = budgetCents - monthTotalCents;
+const budgetPercent = budgetCents > 0
+  ? Math.round((monthTotalCents / budgetCents) * 100)
+  : 0;
+
+function handleBudgetSubmit(event) {
+  event.preventDefault();
+  setBudgetError("");
+
+  const fields = new FormData(event.currentTarget);
+  const cents = Math.round(Number(fields.get("monthlyBudget")) * 100);
+
+  if (!activeMonth || !Number.isSafeInteger(cents) || cents <= 0) {
+    setBudgetError("Enter a budget greater than $0.00.");
+    return;
+  }
+
+  const updatedBudgets = { ...monthlyBudgets, [activeMonth]: cents };
+
+  try {
+    localStorage.setItem("expense-tracker-budgets", JSON.stringify(updatedBudgets));
+    setMonthlyBudgets(updatedBudgets);
+  } catch {
+    setBudgetError("This browser could not save your budget.");
+  }
+}
 
   return (
     <main className="expense-tracker">
@@ -247,7 +288,7 @@ export default function App() {
       {!loadError && expenses === null && <p>Loading expenses…</p>}
       {!loadError && expenses?.length === 0 && <p>No expenses saved yet.</p>}
 
-      {!loadError && months.length > 0 && (
+      {!loadError && expenses !== null && (
         <>
           <p>
             <label>
@@ -268,6 +309,8 @@ export default function App() {
               </select>
             </label>
           </p>
+
+          
 
           <p>
             <label>
@@ -291,6 +334,58 @@ export default function App() {
             {" · "}
             {currency.format(monthTotalCents / 100)}
           </p>
+
+<section className="monthly-budget" aria-labelledby="monthly-budget-title">
+  <h3 id="monthly-budget-title">Monthly Budget</h3>
+
+  {activeMonth ? (
+    <>
+      <form key={activeMonth} onSubmit={handleBudgetSubmit}>
+        <p>
+          <label>
+            Budget amount
+            <input
+              name="monthlyBudget"
+              type="number"
+              min="0.01"
+              max="99999999.99"
+              step="0.01"
+              defaultValue={budgetCents > 0 ? (budgetCents / 100).toFixed(2) : ""}
+              required
+            />
+          </label>
+        </p>
+        <button type="submit">Save Budget</button>
+      </form>
+
+      {budgetError && <p role="alert">{budgetError}</p>}
+
+      {budgetCents > 0 && (
+        <>
+          <p>
+            {currency.format(monthTotalCents / 100)} spent of{" "}
+            {currency.format(budgetCents / 100)} ({budgetPercent}% used)
+          </p>
+
+          <progress
+            aria-label="Monthly budget used"
+            max={budgetCents}
+            value={Math.min(monthTotalCents, budgetCents)}
+          />
+
+          <p className={remainingCents < 0 ? "over-budget" : ""}>
+            <strong>
+              {currency.format(Math.abs(remainingCents) / 100)}{" "}
+              {remainingCents < 0 ? "over budget" : "remaining"}
+            </strong>
+          </p>
+        </>
+      )}
+    </>
+  ) : (
+    <p>Select a month to set or view its budget.</p>
+  )}
+</section>
 
           {activeCategory && (
             <p>
