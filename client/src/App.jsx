@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import "./App.css";
 
-const expensesUrl = "http://localhost:5000/api/expenses";
+const expensesUrl = import.meta.env.DEV
+  ? "http://localhost:5000/api/expenses"
+  : "/api/expenses";
 
 const currency = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
+
 });
 
 const monthLabel = new Intl.DateTimeFormat("en-US", {

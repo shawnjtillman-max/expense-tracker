@@ -7,7 +7,7 @@ const cors = require("cors");
 const mysql = require("mysql2/promise");
 
 const app = express();
-const port = 5000;
+const port = Number(process.env.PORT || 5000);
 
 app.use(cors({ origin: "http://localhost:5173" }));
 app.use(express.json());
@@ -19,10 +19,14 @@ const db = mysql.createPool({
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
   dateStrings: true,
-  serverPublicKey: fs.readFileSync(
-    "C:/tools/mysql/expense-tracker-data/public_key.pem",
-    "utf8"
-  ),
+  ...(process.env.RAILWAY_ENVIRONMENT
+    ? {}
+    : {
+        serverPublicKey: fs.readFileSync(
+          "C:/tools/mysql/expense-tracker-data/public_key.pem",
+          "utf8"
+        ),
+      }),
 });
 
 app.get("/api/expenses", async (req, res) => {
@@ -137,11 +141,14 @@ app.delete("/api/expenses/:id", async (req, res) => {
   }
 });
 
+// Serve the frontend after Vite builds it into client/dist.
+app.use(express.static(path.join(__dirname, "..", "dist")));
+
 async function start() {
   try {
     await db.query("SELECT 1");
 
-    const server = app.listen(port);
+    const server = app.listen(port, "0.0.0.0");
 
     server.once("listening", () => {
       console.log(`Connected to MySQL. API running at http://localhost:${port}`);
