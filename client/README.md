@@ -1,16 +1,44 @@
-# React + Vite
+# Expense Tracker
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A full-stack capstone project for tracking everyday spending. Users can add,
+edit, and delete expenses, filter them by category, and see their total spending.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Track a description, amount, category, and date for each expense.
+- Edit or delete saved expenses.
+- Filter saved expenses by category.
+- See the total across all saved expenses.
+- Use the app on desktop or mobile with a cyberpunk theme inspired by
+  Sceptile green and Gengar purple.
 
-## React Compiler
+## Tech Stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- Frontend: React, Vite, and CSS
+- Backend: Node.js and Express
+- Database: MySQL
 
-## Expanding the ESLint configuration
+## Run Locally
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+1. Start MySQL and run `client/server/schema.sql` to set up the database.
+2. Create `client/server/.env` with your local `DB_HOST`, `DB_PORT`, `DB_USER`,
+   `DB_PASSWORD`, and `DB_NAME` values. Keep this file local.
+3. In `client/server/server.cjs`, check that the path to `public_key.pem`
+   matches your local MySQL setup.
+4. From the repository root, open a terminal and start the backend:
+
+   ```powershell
+   cd client/server
+   npm ci
+   node server.cjs
+   ```
+
+5. From the repository root, open a second terminal and start the frontend:
+
+   ```powershell
+   cd client
+   npm ci
+   npm run dev
+   ```
+
+6. Open http://localhost:5173. The backend runs on port 5000.
