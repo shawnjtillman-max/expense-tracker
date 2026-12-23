@@ -5,12 +5,12 @@ edit, and delete expenses, filter them by category, and see their total spending
 
 ## Features
 
-- Track a description, amount, category, and date for each expense.
-- Edit or delete saved expenses.
-- Filter saved expenses by category.
-- See the total across all saved expenses.
-- Use the app on desktop or mobile with a cyberpunk theme inspired by
-  Sceptile green and Gengar purple.
+- Add, edit, and delete expenses with a description, amount, category, and date.
+- Filter saved expenses by month, category, or both.
+- View the all-time spending total or the total for a selected month.
+- See the filtered total for the selected category.
+- View a spending breakdown by category for the selected month or across all months.
+- Use the app on desktop or mobile with a cyberpunk theme inspired by Sceptile green and Gengar purple.
 
 ## Tech Stack
 

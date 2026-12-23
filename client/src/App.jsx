@@ -3,6 +3,17 @@ import "./App.css";
 
 const expensesUrl = "http://localhost:5000/api/expenses";
 
+const currency = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+});
+
+const monthLabel = new Intl.DateTimeFormat("en-US", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
 export default function App() {
   const [expenses, setExpenses] = useState(null);
   const [loadError, setLoadError] = useState("");
@@ -11,6 +22,7 @@ export default function App() {
   const [refreshCount, setRefreshCount] = useState(0);
   const [editingExpense, setEditingExpense] = useState(null);
   const [selectedCategory, setSelectedCategory] = useState("");
+  const [selectedMonth, setSelectedMonth] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -40,210 +52,292 @@ export default function App() {
     return () => controller.abort();
   }, [refreshCount]);
 
-async function handleSubmit(event) {
-  event.preventDefault();
+  async function handleSubmit(event) {
+    event.preventDefault();
 
-  const form = event.currentTarget;
-  const fields = new FormData(form);
-  const url = editingExpense
-    ? `${expensesUrl}/${editingExpense.id}`
-    : expensesUrl;
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const url = editingExpense
+      ? `${expensesUrl}/${editingExpense.id}`
+      : expensesUrl;
 
-  setSaving(true);
-  setSaveError("");
+    setSaving(true);
+    setSaveError("");
 
-  try {
-    const response = await fetch(url, {
-      method: editingExpense ? "PUT" : "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        description: fields.get("description").trim(),
-        amount: Number(fields.get("amount")),
-        category: fields.get("category").trim(),
-        expense_date: fields.get("expense_date"),
-      }),
-    });
+    try {
+      const response = await fetch(url, {
+        method: editingExpense ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          description: fields.get("description").trim(),
+          amount: Number(fields.get("amount")),
+          category: fields.get("category").trim(),
+          expense_date: fields.get("expense_date"),
+        }),
+      });
 
-    if (!response.ok) {
-      const data = await response.json().catch(() => ({}));
-      throw new Error(data.error || `Request failed (${response.status}).`);
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || `Request failed (${response.status}).`);
+      }
+
+      form.reset();
+      setEditingExpense(null);
+      setRefreshCount((count) => count + 1);
+    } catch (error) {
+      setSaveError(`Could not save expense. ${error.message}`);
+    } finally {
+      setSaving(false);
     }
-
-    form.reset();
-    setEditingExpense(null);
-    setRefreshCount((count) => count + 1);
-  } catch (error) {
-    setSaveError(`Could not save expense. ${error.message}`);
-  } finally {
-    setSaving(false);
   }
-}
 
-async function handleDelete(id) {
-  if (!window.confirm("Delete this expense?")) return;
+  async function handleDelete(id) {
+    if (!window.confirm("Delete this expense?")) return;
 
-  try {
-    const response = await fetch(`${expensesUrl}/${id}`, {
-      method: "DELETE",
-    });
+    try {
+      const response = await fetch(`${expensesUrl}/${id}`, {
+        method: "DELETE",
+      });
 
-    if (!response.ok) {
-      throw new Error(`Request failed (${response.status}).`);
+      if (!response.ok) {
+        throw new Error(`Request failed (${response.status}).`);
+      }
+
+      setEditingExpense((current) => (current?.id === id ? null : current));
+      setRefreshCount((count) => count + 1);
+    } catch (error) {
+      window.alert(`Could not delete expense. ${error.message}`);
     }
-
-    setEditingExpense((current) => (current?.id === id ? null : current));
-    setRefreshCount((count) => count + 1);
-  } catch (error) {
-    window.alert(`Could not delete expense. ${error.message}`);
   }
-}
 
-const savedExpenses = expenses ?? [];
-const categories = [...new Set(savedExpenses.map((expense) => expense.category))]
-  .sort((first, second) => first.localeCompare(second));
+  const savedExpenses = expenses ?? [];
+  const months = [
+    ...new Set(savedExpenses.map((expense) => expense.expense_date.slice(0, 7))),
+  ].sort().reverse();
 
-const activeCategory = categories.includes(selectedCategory)
-  ? selectedCategory
-  : "";
+  const activeMonth = months.includes(selectedMonth) ? selectedMonth : "";
 
-const visibleExpenses = activeCategory
-  ? savedExpenses.filter((expense) => expense.category === activeCategory)
-  : savedExpenses;
+  const monthExpenses = activeMonth
+    ? savedExpenses.filter((expense) =>
+        expense.expense_date.startsWith(activeMonth)
+      )
+    : savedExpenses;
+
+  const categories = [
+    ...new Set(monthExpenses.map((expense) => expense.category)),
+  ].sort((first, second) => first.localeCompare(second));
+
+  const activeCategory = categories.includes(selectedCategory)
+    ? selectedCategory
+    : "";
+
+  const visibleExpenses = activeCategory
+    ? monthExpenses.filter((expense) => expense.category === activeCategory)
+    : monthExpenses;
+
+  const categoryTotals = new Map();
+  let monthTotalCents = 0;
+
+  for (const expense of monthExpenses) {
+    const cents = Math.round(Number(expense.amount) * 100);
+    monthTotalCents += cents;
+
+    categoryTotals.set(
+      expense.category,
+      (categoryTotals.get(expense.category) ?? 0) + cents
+    );
+  }
+
+  const breakdown = [...categoryTotals.entries()].sort(
+    ([, firstTotal], [, secondTotal]) => secondTotal - firstTotal
+  );
+
+  const filteredTotalCents = activeCategory
+    ? categoryTotals.get(activeCategory)
+    : monthTotalCents;
 
   return (
     <main className="expense-tracker">
       <h1>Expense Tracker</h1>
 
       <form key={editingExpense?.id ?? "new"} onSubmit={handleSubmit}>
-  <fieldset disabled={saving}>
-    <legend>{editingExpense ? "Edit Expense" : "Add Expense"}</legend>
+        <fieldset disabled={saving}>
+          <legend>{editingExpense ? "Edit Expense" : "Add Expense"}</legend>
 
-    <p>
-      <label>
-        Description{" "}
-        <input
-          name="description"
-          defaultValue={editingExpense?.description ?? ""}
-          maxLength={120}
-          required
-        />
-      </label>
-    </p>
+          <p>
+            <label>
+              Description{" "}
+              <input
+                name="description"
+                defaultValue={editingExpense?.description ?? ""}
+                maxLength={120}
+                required
+              />
+            </label>
+          </p>
 
-    <p>
-      <label>
-        Amount{" "}
-        <input
-          name="amount"
-          type="number"
-          defaultValue={editingExpense?.amount ?? ""}
-          min="0.01"
-          max="99999999.99"
-          step="0.01"
-          required
-        />
-      </label>
-    </p>
+          <p>
+            <label>
+              Amount{" "}
+              <input
+                name="amount"
+                type="number"
+                defaultValue={editingExpense?.amount ?? ""}
+                min="0.01"
+                max="99999999.99"
+                step="0.01"
+                required
+              />
+            </label>
+          </p>
 
-    <p>
-      <label>
-        Category{" "}
-        <input
-          name="category"
-          defaultValue={editingExpense?.category ?? ""}
-          maxLength={50}
-          required
-        />
-      </label>
-    </p>
+          <p>
+            <label>
+              Category{" "}
+              <input
+                name="category"
+                defaultValue={editingExpense?.category ?? ""}
+                maxLength={50}
+                required
+              />
+            </label>
+          </p>
 
-    <p>
-      <label>
-        Date{" "}
-        <input
-          name="expense_date"
-          type="date"
-          defaultValue={editingExpense?.expense_date ?? ""}
-          required
-        />
-      </label>
-    </p>
+          <p>
+            <label>
+              Date{" "}
+              <input
+                name="expense_date"
+                type="date"
+                defaultValue={editingExpense?.expense_date ?? ""}
+                required
+              />
+            </label>
+          </p>
 
-    <button type="submit">
-      {saving ? "Saving…" : editingExpense ? "Save Changes" : "Add Expense"}
-    </button>
+          <button type="submit">
+            {saving ? "Saving…" : editingExpense ? "Save Changes" : "Add Expense"}
+          </button>
 
-    {editingExpense && (
-      <>
-        {" "}
-        <button
-          type="button"
-          onClick={() => {
-            setEditingExpense(null);
-            setSaveError("");
-          }}
-        >
-          Cancel Edit
-        </button>
-      </>
-    )}
-  </fieldset>
+          {editingExpense && (
+            <>
+              {" "}
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingExpense(null);
+                  setSaveError("");
+                }}
+              >
+                Cancel Edit
+              </button>
+            </>
+          )}
+        </fieldset>
 
-  {saveError && <p role="alert">{saveError}</p>}
+        {saveError && <p role="alert">{saveError}</p>}
       </form>
 
       <h2>Saved Expenses</h2>
 
-      {!loadError && categories.length > 0 && (
-  <p>
-    <label>
-      Filter by category{" "}
-      <select
-        value={activeCategory}
-        onChange={(event) => setSelectedCategory(event.target.value)}
-      >
-        <option value="">All Categories</option>
-        {categories.map((category) => (
-          <option key={category} value={category}>
-            {category}
-          </option>
-        ))}
-      </select>
-    </label>
-  </p>
-)}
-
       {loadError && <p role="alert">{loadError}</p>}
-      {!loadError && visibleExpenses.length === 0 && <p>No expenses saved yet.</p>}
+      {!loadError && expenses === null && <p>Loading expenses…</p>}
+      {!loadError && expenses?.length === 0 && <p>No expenses saved yet.</p>}
+
+      {!loadError && months.length > 0 && (
+        <>
+          <p>
+            <label>
+              Filter by month{" "}
+              <select
+                value={activeMonth}
+                onChange={(event) => {
+                  setSelectedMonth(event.target.value);
+                  setSelectedCategory("");
+                }}
+              >
+                <option value="">All Months</option>
+                {months.map((month) => (
+                  <option key={month} value={month}>
+                    {monthLabel.format(new Date(`${month}-01T00:00:00Z`))}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </p>
+
+          <p>
+            <label>
+              Filter by category{" "}
+              <select
+                value={activeCategory}
+                onChange={(event) => setSelectedCategory(event.target.value)}
+              >
+                <option value="">All Categories</option>
+                {categories.map((category) => (
+                  <option key={category} value={category}>
+                    {category}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </p>
+
+          <p>
+            <strong>{activeMonth ? "Month total" : "All-time total"}</strong>
+            {" · "}
+            {currency.format(monthTotalCents / 100)}
+          </p>
+
+          {activeCategory && (
+            <p>
+              <strong>Filtered total</strong>
+              {" · "}
+              {currency.format(filteredTotalCents / 100)}
+            </p>
+          )}
+
+          <details>
+            <summary>Spending by category</summary>
+            <ul>
+              {breakdown.map(([category, cents]) => (
+                <li key={category}>
+                  {category} · {currency.format(cents / 100)}
+                </li>
+              ))}
+            </ul>
+          </details>
+        </>
+      )}
 
       {visibleExpenses.length > 0 && (
-  <ul>
-    {visibleExpenses.map((expense) => (
-      <li key={expense.id}>
-    {expense.description} — ${Number(expense.amount).toFixed(2)}
-    {" · "}{expense.category}
-    {" · "}{expense.expense_date}
-    {" "}
-    <button
-      type="button"
-      disabled={saving}
-      onClick={() => {
-        setSaveError("");
-        setEditingExpense(expense);
-      }}
-    >
-      Edit
-    </button>
-    {" "}
-    <button
-      type="button"
-      disabled={saving}
-      onClick={() => handleDelete(expense.id)}
-    >
-      Delete
-    </button>
-          </li>
-        ))}
+        <ul>
+          {visibleExpenses.map((expense) => (
+            <li key={expense.id}>
+              {expense.description} — {currency.format(Number(expense.amount))}
+              {" · "}{expense.category}
+              {" · "}{expense.expense_date}
+              {" "}
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => {
+                  setSaveError("");
+                  setEditingExpense(expense);
+                }}
+              >
+                Edit
+              </button>
+              {" "}
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => handleDelete(expense.id)}
+              >
+                Delete
+              </button>
+            </li>
+          ))}
         </ul>
       )}
     </main>
