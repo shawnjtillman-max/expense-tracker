@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import "./App.css";
+import SavingsGoal from "./SavingsGoal.jsx";
 
 const expensesUrl = import.meta.env.DEV
   ? "http://localhost:5000/api/expenses"
@@ -282,6 +283,7 @@ function handleBudgetSubmit(event) {
         {saveError && <p role="alert">{saveError}</p>}
       </form>
 
+      <SavingsGoal />
       <h2>Saved Expenses</h2>
 
       {loadError && <p role="alert">{loadError}</p>}
